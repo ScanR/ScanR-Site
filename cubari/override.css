@@ -45,3 +45,12 @@ textarea,
 .rdr-page-selector-keys div::before {
   background: var(--readerBg);
 }
+
+/* Bouton « Voir l'original » (override.js) : lien, donc curseur main ; l'icône SVG ne capte pas le survol
+   (l'infobulle data-tip de Cubari lit la cible de l'événement) */
+.ico-btn.scanr-original {
+  cursor: pointer;
+}
+.ico-btn.scanr-original svg {
+  pointer-events: none;
+}
