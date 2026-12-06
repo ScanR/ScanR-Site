@@ -994,11 +994,9 @@ section[id] {
 
 .serie-button {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   padding-top: 0.1rem;
-}
-
-.serie-button > a{
-  margin-right: 0.5rem;
 }
 
 /* === Chapitres horizontaux === */

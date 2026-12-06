@@ -2,7 +2,22 @@
 // Exemple : https://teamscanr.fr/kaguya-sama
 import {
   loadSerie, getStatusLabel, coverImg, readProgress, initHeader, normalizeText, timeAgo, formatCredit, icon,
+  escapeAttr,
 } from "./common.js?v=3";
+
+// Lien vers la publication originale (fan comics, doujins…) : champ « source » du JSON de la série.
+// Seuls les liens http(s) sont acceptés ; X/Twitter garde son icône.
+function sourceLink(serie) {
+  let url;
+  try {
+    url = new URL(serie.source);
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:"].includes(url.protocol)) return null;
+  const isX = /(^|\.)(x|twitter)\.com$/.test(url.hostname);
+  return { href: url.href, isX };
+}
 
 // Groupes partenaires (collabs) : nom affiché dans le JSON → site du groupe.
 // Ce sont de vrais liens, posés au-dessus du lien du chapitre (pas de lien dans un lien).
@@ -107,6 +122,7 @@ function updateSeo(serie) {
     author: people(serie.author),
     ...(serie.artist && serie.artist !== serie.author ? { illustrator: people(serie.artist) } : {}),
     translator: { "@type": "Organization", name: "ScanR", url: "https://teamscanr.fr/" },
+    ...(sourceLink(serie) ? { translationOfWork: { "@type": "CreativeWork", url: sourceLink(serie).href } } : {}),
   });
   document.head.appendChild(jsonLd);
 }
@@ -145,6 +161,7 @@ function buildPage(serie) {
   `;
 
   // 3) Contenu principal
+  const source = sourceLink(serie);
   const content = document.createElement("div");
   content.className = "serie-content";
   content.innerHTML = `
@@ -158,6 +175,11 @@ function buildPage(serie) {
          title="Ouvrez un chapitre pour pouvoir reprendre votre lecture ici">
         ${icon("circle-play")} Continuer
       </a>
+      ${source ? `
+      <a class="button button-secondary" href="${escapeAttr(source.href)}" target="_blank" rel="noopener noreferrer"
+         title="Voir la publication originale${source.isX ? " sur X" : ""} (nouvel onglet)">
+        ${icon(source.isX ? "x" : "external")} Voir l’original
+      </a>` : ""}
     </div>
     <div class="chapters-section">
       <div class="chapters-header">
