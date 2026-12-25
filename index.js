@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // ─────────────────────────────────  app.js ─────────────────────────────────────
 import {
   loadAllSeries, coverImg, escapeAttr, initHeader, prefersReducedMotion, timeAgo, formatCredit, icon,
-} from "./common.js?v=3";
+} from "./common.js?v=4";
 
 initHeader();
 

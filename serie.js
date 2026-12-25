@@ -3,7 +3,7 @@
 import {
   loadSerie, getStatusLabel, coverImg, readProgress, initHeader, normalizeText, timeAgo, formatCredit, icon,
   escapeAttr,
-} from "./common.js?v=3";
+} from "./common.js?v=4";
 
 // Lien vers la publication originale (fan comics, doujins…) : champ « source » du JSON de la série.
 // Seuls les liens http(s) sont acceptés ; X/Twitter garde son icône.

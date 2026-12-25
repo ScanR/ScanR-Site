@@ -1,4 +1,4 @@
-import { loadAllSeries, getStatusLabel, thumbUrl, normalizeText, joinVal } from "./common.js?v=3";
+import { loadAllSeries, getStatusLabel, thumbUrl, normalizeText, joinVal } from "./common.js?v=4";
 
 document.addEventListener("DOMContentLoaded", () => {
   const toggle = document.getElementById("header-search-toggle");

@@ -18,8 +18,10 @@ export const loadConfig = () =>
         .catch(() => PROD_CONFIG)
     : Promise.resolve(PROD_CONFIG));
 
+// « no-cache » : le navigateur garde sa copie mais demande toujours si elle a changé (304 sinon). Le CDN
+// n'envoie pas de Cache-Control : sans ça, une nouvelle série peut rester invisible des heures.
 const fetchJSON = async (url) => {
-  const res = await fetch(url);
+  const res = await fetch(url, { cache: "no-cache" });
   if (!res.ok) throw new Error(`HTTP ${res.status} en récupérant ${url}`);
   return res.json();
 };
