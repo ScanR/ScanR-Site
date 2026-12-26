@@ -1,0 +1,534 @@
+/* Interface mobile du lecteur (voir mobile.js). Tout est limité à html.scanr-m : si mobile.js ne peut pas
+   démarrer, l'interface d'origine de Cubari reste en place. */
+
+/* ── Cubari : on masque ses commandes et la page prend tout l'écran ── */
+html.scanr-m,
+html.scanr-m body {
+  height: auto;
+  max-height: none;
+}
+html.scanr-m main > aside,
+html.scanr-m .rdr-page-selector,
+html.scanr-m main > .zoom-level,
+html.scanr-m .hover-prev,
+html.scanr-m .hover-next,
+html.scanr-m .Tooltippy:not(.Error) {
+  display: none !important;
+}
+html.scanr-m main {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+html.scanr-m .rdr-area {
+  display: block; /* <content>, élément inconnu : « inline » hors du flex de Cubari */
+  min-height: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Page par page : 100dvh tient compte de la barre de Safari, la page n'est plus coupée en bas */
+html.scanr-m body:not(.direction-ttb) .rdr-image-wrap {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-height: none;
+}
+html.scanr-m body:not(.direction-ttb) .ReaderImageWrapper {
+  min-height: 0 !important;
+  height: 100%;
+}
+/* Centrage vertical sans couper le haut des pages plus hautes que l'écran */
+html.scanr-m body:not(.direction-ttb) .ReaderImageWrapper img {
+  margin-block: auto;
+}
+
+/* Défilement vertical : pages pleine largeur, place réservée avant le chargement (--scanr-ratio) */
+html.scanr-m .direction-ttb .rdr-image-wrap {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-height: none;
+  overflow: hidden;
+}
+html.scanr-m .direction-ttb .rdr-image-wrap .ReaderImageWrapper {
+  height: auto;
+  min-height: 0 !important;
+  margin-bottom: 8px;
+}
+html.scanr-m .direction-ttb .rdr-image-wrap .ReaderImageWrapper img {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto var(--scanr-ratio, 0.7);
+}
+
+/* Page en cours de chargement : fond discret à la place du logo Cubari */
+html.scanr-m .rdr-image-wrap .ReaderImageWrapper img {
+  background: none;
+}
+html.scanr-m .ReaderImageWrapper:not(.scanr-ok) img {
+  background: var(--sidebarCol);
+  animation: scanr-pulse 1.4s ease-in-out infinite alternate;
+}
+html.scanr-m body:not(.direction-ttb) .ReaderImageWrapper:not(.scanr-ok) img {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: var(--scanr-ratio, 0.7);
+}
+@keyframes scanr-pulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* Fin de chapitre (défilement vertical) */
+html.scanr-m .nextCha {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: calc(100% - 32px);
+  min-width: 0;
+  max-width: 480px;
+  min-height: 0;
+  margin: 28px auto calc(110px + env(safe-area-inset-bottom));
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accentCol);
+  color: var(--accentSelected);
+  text-align: center;
+  text-shadow: none;
+  opacity: 1;
+}
+html.scanr-m .nextCha::before,
+html.scanr-m .nextCha::after {
+  content: none;
+}
+html.scanr-m .nextCha small {
+  font-size: 13px;
+  font-weight: 600;
+}
+html.scanr-m .nextCha strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* ── Barres ── */
+.scanr-ui {
+  display: none;
+}
+html.scanr-m .scanr-ui {
+  display: block;
+  color: var(--textCol);
+  font-family: "Urbanist", system-ui, sans-serif;
+  line-height: 1.25;
+  text-shadow: none;
+}
+.scanr-ui * {
+  box-sizing: border-box;
+}
+.scanr-ui button,
+.scanr-ui a,
+.scanr-ui input {
+  font: inherit;
+  color: inherit;
+  text-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.scanr-ui button,
+.scanr-ui a {
+  touch-action: manipulation;
+}
+.scanr-ui a {
+  text-decoration: none;
+}
+.scanr-ui svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scanr-ui :focus-visible {
+  outline: 2px solid var(--accentCol) !important;
+  outline-offset: 2px;
+}
+.scanr-bar {
+  position: fixed;
+  z-index: 50;
+  right: 0;
+  left: 0;
+  background: var(--sidebarCol);
+  transition: transform 0.22s ease, visibility 0.22s;
+}
+.scanr-top {
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  border-bottom: 1px solid rgb(128 128 128 / 0.22);
+}
+.scanr-bottom {
+  bottom: 0;
+  padding: 6px max(10px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  border-top: 1px solid rgb(128 128 128 / 0.22);
+}
+.scanr-ui.is-hidden-ui .scanr-bar {
+  visibility: hidden;
+}
+.scanr-ui.is-hidden-ui .scanr-top {
+  transform: translateY(-100%);
+}
+.scanr-ui.is-hidden-ui .scanr-bottom {
+  transform: translateY(100%);
+}
+.scanr-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 52px;
+  flex: none;
+}
+.scanr-heading {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  text-align: left;
+}
+.scanr-heading b,
+.scanr-heading span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scanr-heading b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.scanr-heading span {
+  font-size: 13px;
+  opacity: 0.72;
+}
+.scanr-pages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+}
+.scanr-pages output {
+  min-width: 58px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.scanr-pages input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.scanr-pages input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(var(--accentCol), var(--accentCol)) 0 / var(--fill, 0%) 100% no-repeat,
+    rgb(128 128 128 / 0.35);
+}
+.scanr-pages input[type="range"][dir="rtl"]::-webkit-slider-runnable-track {
+  background-position: 100% 0;
+}
+.scanr-pages input[type="range"]::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accentCol);
+  -webkit-appearance: none;
+}
+.scanr-pages input[type="range"]::-moz-range-track {
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: rgb(128 128 128 / 0.35);
+}
+.scanr-pages input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accentCol);
+}
+.scanr-pages input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+}
+.scanr-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.scanr-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.scanr-nav button:disabled {
+  opacity: 0.3;
+}
+
+/* Avancement dans le chapitre, visible quand les barres sont masquées */
+.scanr-progress {
+  position: fixed;
+  z-index: 49;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--accentCol);
+  transform: scaleX(var(--done, 0));
+  transform-origin: left;
+  transition: transform 0.2s ease;
+  pointer-events: none;
+}
+.direction-rtl .scanr-progress {
+  transform-origin: right;
+}
+
+/* ── Panneaux ── */
+.scanr-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  max-height: 82dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--sidebarCol);
+  color: var(--textCol);
+  overflow: hidden;
+}
+.scanr-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: scanr-up 0.22s ease;
+}
+.scanr-sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+@keyframes scanr-up {
+  from { transform: translateY(40%); opacity: 0; }
+}
+html.scanr-m:has(.scanr-sheet[open]) {
+  overflow: hidden !important;
+}
+.scanr-sheet header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 8px 6px 4px 20px;
+}
+.scanr-sheet h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.scanr-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.scanr-filter {
+  flex: none;
+  height: 44px;
+  margin: 0 20px 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--readerBg);
+  /* 16px : en dessous, iOS zoome sur le champ */
+  font-size: 16px !important;
+}
+.scanr-filter::placeholder {
+  color: var(--textCol);
+  opacity: 0.6;
+}
+.scanr-chapters {
+  padding-inline: 10px;
+}
+.scanr-chapters button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  text-align: left;
+}
+.scanr-chapters b {
+  min-width: 42px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.scanr-chapters span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scanr-chapters .is-read b,
+.scanr-chapters .is-read span {
+  opacity: 0.55;
+}
+.scanr-chapters svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+.scanr-chapters [aria-current] {
+  background: var(--accentCol);
+  color: var(--accentSelected);
+}
+.scanr-chapters [aria-current] * {
+  opacity: 1;
+}
+.scanr-empty {
+  padding: 24px 10px;
+  font-size: 15px;
+  text-align: center;
+}
+.scanr-group {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+.scanr-group legend {
+  margin-bottom: 7px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.scanr-choices {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--readerBg);
+}
+.scanr-choices button {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.scanr-choices [aria-pressed="true"] {
+  background: var(--accentCol);
+  color: var(--accentSelected);
+}
+.scanr-actions {
+  margin-top: 18px;
+  border-top: 1px solid rgb(128 128 128 / 0.22);
+}
+.scanr-actions button,
+.scanr-actions a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 50px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.scanr-end p {
+  margin: 4px 0 18px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.scanr-end a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: var(--readerBg);
+  font-size: 15px;
+  font-weight: 700;
+}
+.scanr-end a.is-main {
+  background: var(--accentCol);
+  color: var(--accentSelected);
+}
+
+.scanr-toast {
+  position: fixed;
+  z-index: 60;
+  bottom: calc(130px + env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--textCol);
+  color: var(--sidebarCol);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.scanr-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanr-bar,
+  .scanr-progress,
+  .scanr-toast {
+    transition: none;
+  }
+  .scanr-sheet[open],
+  html.scanr-m .ReaderImageWrapper:not(.scanr-ok) img {
+    animation: none;
+  }
+}

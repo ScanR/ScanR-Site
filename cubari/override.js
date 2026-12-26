@@ -10,6 +10,17 @@
   const COUNTED_KEY = "scanr-counted";
   const countedThisPage = new Set();
 
+  // À la toute première visite, Cubari vide localStorage (globalHistoryHandler.toggle.enable) et efface au passage
+  // le thème du site et la progression : on pose nous-mêmes ses deux marqueurs avant l'événement « load ».
+  try {
+    if (localStorage.getItem("storageOnce") !== "1") {
+      localStorage.setItem("proxyHistory", "true");
+      localStorage.setItem("storageOnce", "1");
+    }
+  } catch {
+    // localStorage indisponible
+  }
+
   const countRead = (slug, chapter) => {
     const id = `${slug}/${chapter}`;
     if (countedThisPage.has(id)) return;
@@ -137,4 +148,26 @@
   } catch {
     // Lecteur Cubari modifié : on garde ses couleurs
   }
+
+  // Interface mobile (mobile.js + mobile.css). Ces fichiers restent 4 h en cache : augmenter MOBILE_VERSION à
+  // chaque modification. En cas d'échec de chargement, l'interface de Cubari réapparaît.
+  const MOBILE_VERSION = 1;
+  const mobileQuery = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
+  const loadMobile = () => {
+    if (!mobileQuery.matches) return;
+    mobileQuery.removeEventListener("change", loadMobile);
+    const aside = document.querySelector("#rdr-main > aside");
+    if (aside) aside.style.display = "none"; // pas d'aperçu de l'ancien menu pendant le chargement
+    const add = (tag, props) => new Promise((resolve, reject) => {
+      document.head.append(Object.assign(document.createElement(tag), props, { onload: resolve, onerror: reject }));
+    });
+    add("link", { rel: "stylesheet", href: `/cubari/mobile.css?v=${MOBILE_VERSION}` })
+      .then(() => add("script", { src: `/cubari/mobile.js?v=${MOBILE_VERSION}` }))
+      .catch(() => {})
+      .finally(() => {
+        if (aside) aside.style.display = "";
+      });
+  };
+  mobileQuery.addEventListener("change", loadMobile);
+  loadMobile();
 })();
