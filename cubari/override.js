@@ -151,7 +151,7 @@
 
   // Interface mobile (mobile.js + mobile.css). Ces fichiers restent 4 h en cache : augmenter MOBILE_VERSION à
   // chaque modification. En cas d'échec de chargement, l'interface de Cubari réapparaît.
-  const MOBILE_VERSION = 1;
+  const MOBILE_VERSION = 2;
   const mobileQuery = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
   const loadMobile = () => {
     if (!mobileQuery.matches) return;
