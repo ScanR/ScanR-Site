@@ -114,6 +114,7 @@
     $.slider.style.setProperty("--fill", `${total > 1 ? ((page - 1) / (total - 1)) * 100 : 100}%`);
   };
 
+  let keepBarsUntil = 0;
   let sliding = false;
   let slideTimer;
   let shownChapter = null;
@@ -129,10 +130,9 @@
       $.chapter.textContent = chapterLabel(shownChapter);
       $.prev.disabled = !chapterAt(-1);
       $.next.disabled = !chapterAt(1);
-      if (!isFirst && mq.matches) {
-        setBars(false);
-        toast(chapterLabel(shownChapter));
-      }
+      // Changement demandé depuis les barres : elles restent. En tournant les pages : elles se masquent.
+      if (!isFirst) setBars(Date.now() < keepBarsUntil);
+      keepBarsUntil = 0;
     } else if (page !== shownPage && !isVertical() && !sliding) {
       setBars(false);
     }
@@ -231,21 +231,44 @@
     if (id !== String(Reader.SCP.chapter)) goToChapter(() => Reader.initChapter(id, 0));
   });
 
+  // Réglages propres à cette interface, à part de ceux de Cubari
+  const OWN_KEY = "scanr-reader";
+  let own = { progress: true };
+  try {
+    own = { ...own, ...JSON.parse(localStorage.getItem(OWN_KEY) || "{}") };
+  } catch {
+    // localStorage indisponible ou illisible : valeurs par défaut
+  }
+  const applyOwn = () => ui.classList.toggle("no-progress", !own.progress);
+  applyOwn();
+  const getSetting = (key) => (key in own ? own[key] : Settings.get(key));
+  const setSetting = (key, value) => {
+    if (!(key in own)) return Settings.set(key, value);
+    own[key] = value;
+    applyOwn();
+    try {
+      localStorage.setItem(OWN_KEY, JSON.stringify(own));
+    } catch {
+      // Réglage gardé jusqu'à la fermeture de la page
+    }
+  };
+
   const GROUPS = [
     { key: "lyt.direction", label: "Sens de lecture", options: [["ltr", "Gauche à droite"], ["rtl", "Droite à gauche"], ["ttb", "Défilement"]] },
     { key: "lyt.fit", label: "Taille des pages", when: () => !isVertical(), options: [["all_limit", "Page entière"], ["width", "Pleine largeur"]] },
     { key: "lyt.gap", label: "Espace entre les pages", when: isVertical, options: [[false, "Avec"], [true, "Sans"]] },
-    { key: "bhv.clickTurnPage", label: "Toucher les bords pour tourner", when: () => !isVertical(), options: [[true, "Oui"], [false, "Non"]] },
+    { key: "bhv.clickTurnPage", label: "Tourner la page en touchant les côtés", when: () => !isVertical(), options: [[true, "Oui"], [false, "Non"]] },
+    { key: "progress", label: "Barre de progression en bas", options: [[true, "Affichée"], [false, "Masquée"]] },
     { key: "thm.theme", label: "Couleurs", options: [["Cubari", "Sombre"], ["Light", "Clair"]] },
   ];
   const drawSettings = () => {
     $.groups.replaceChildren(...GROUPS.filter((group) => !group.when || group.when()).map(({ key, label, options }) => {
       const choices = el("div", { className: "scanr-choices" }, ...options.map(([value, text]) => {
         const button = el("button", { type: "button", textContent: text });
-        button.setAttribute("aria-pressed", String(Settings.get(key) === value));
+        button.setAttribute("aria-pressed", String(getSetting(key) === value));
         button.addEventListener("click", () => {
           const index = [...choices.children].indexOf(button);
-          Settings.set(key, value);
+          setSetting(key, value);
           drawSettings();
           render();
           [...$.groups.querySelectorAll("fieldset")].find((f) => f.dataset.key === key)?.querySelectorAll("button")[index].focus();
@@ -297,8 +320,10 @@
 
   // ── Commandes ──
   const goToChapter = (move) => {
+    // Limité dans le temps : la liste des pages du chapitre peut se faire attendre, ou ne jamais arriver
+    keepBarsUntil = Date.now() + 15000;
+    setBars(true);
     move();
-    setBars(false);
   };
   $.prev.addEventListener("click", () => goToChapter(() => Reader.prevChapter()));
   $.next.addEventListener("click", () => goToChapter(() => Reader.nextChapter()));

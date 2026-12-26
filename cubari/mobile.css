@@ -314,6 +314,9 @@ html.scanr-m .scanr-ui {
   transition: transform 0.2s ease;
   pointer-events: none;
 }
+.scanr-ui.no-progress .scanr-progress {
+  display: none;
+}
 .direction-rtl .scanr-progress {
   transform-origin: right;
 }
