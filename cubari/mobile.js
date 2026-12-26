@@ -392,6 +392,29 @@
       if (!e.touches.length) pinching = false;
     }, { capture: true, passive: true });
   }
+  // Page par page : glisser vers le haut affiche les barres. Sur une page plus haute que l'écran, le geste sert
+  // d'abord à la faire défiler et n'affiche les barres qu'une fois en bas.
+  let swipeStart = null;
+  main.addEventListener("touchstart", (e) => {
+    swipeStart = null;
+    if (!mq.matches || isVertical() || isZoomed() || e.touches.length > 1 || !viewer.contains(e.target)) return;
+    const page = e.target.closest(".ReaderImageWrapper");
+    if (page && page.scrollHeight - page.scrollTop - page.clientHeight > 4) return;
+    swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { capture: true, passive: true });
+  const onSwipeUp = (e) => {
+    if (!swipeStart) return;
+    if (e.touches.length > 1) return (swipeStart = null);
+    const { clientX, clientY } = e.changedTouches[0];
+    const up = swipeStart.y - clientY;
+    // Android annule le geste dès les premiers pixels quand il le prend pour un défilement
+    if (up < (e.type === "touchcancel" ? 10 : 30) || up < Math.abs(clientX - swipeStart.x) * 2) return;
+    swipeStart = null;
+    setBars(true);
+  };
+  main.addEventListener("touchmove", onSwipeUp, { capture: true, passive: true });
+  main.addEventListener("touchcancel", onSwipeUp, { capture: true, passive: true });
+
   let lastY = scrollY;
   addEventListener("scroll", () => {
     if (!mq.matches || !isVertical()) return;
