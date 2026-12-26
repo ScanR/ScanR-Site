@@ -864,6 +864,140 @@ section[id] {
   padding-top: 0.1rem;
 }
 
+/* === Couvertures des tomes === */
+.serie-content {
+  min-width: 0;
+}
+.volumes-section h2 {
+  font-size: 1.6rem;
+  margin-bottom: 1rem;
+}
+.volumes-section h2::after {
+  content: "";
+  display: block;
+  width: 60px;
+  height: 4px;
+  background: var(--clr-primary);
+  margin-top: .5rem;
+}
+.volumes-rail {
+  position: relative;
+}
+.volumes-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.volumes-track::-webkit-scrollbar {
+  display: none;
+}
+.volumes-track li {
+  flex: 0 0 140px;
+}
+.volume-cover {
+  display: block;
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--clr-text-sub);
+  cursor: pointer;
+}
+.volume-cover img {
+  aspect-ratio: 7 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: .4rem;
+  background: var(--clr-bg-card);
+  transition: opacity .2s ease;
+}
+.volume-cover:hover {
+  color: var(--clr-primary);
+}
+.volume-cover:hover img {
+  opacity: .85;
+}
+.volume-cover:focus-visible {
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.volumes-rail .carousel-prev,
+.volumes-rail .carousel-next {
+  top: 100px;
+}
+.volumes-rail [hidden],
+.volume-viewer [hidden] {
+  display: none;
+}
+
+/* Couverture en grand */
+.volume-viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  background: rgba(10, 11, 14, .92);
+  color: #fff;
+}
+.volume-viewer[open] {
+  display: grid;
+  place-items: center;
+}
+.volume-viewer::backdrop {
+  background: none;
+}
+.volume-viewer img {
+  width: auto;
+  height: min(78dvh, 800px);
+  max-width: 90vw;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.volume-viewer figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  min-height: 46px;
+  margin-top: 1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.volume-viewer .carousel-prev,
+.volume-viewer .carousel-next,
+.viewer-close {
+  background: rgba(255, 255, 255, .16);
+}
+.volume-viewer .carousel-prev:disabled,
+.volume-viewer .carousel-next:disabled {
+  visibility: hidden;
+}
+.viewer-close {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+html:has(.volume-viewer[open]) {
+  overflow: hidden;
+}
+
 /* === Chapitres horizontaux === */
 .chapters-section h2 {
   margin-bottom: 1rem;
@@ -1887,8 +2021,42 @@ section[id] {
     grid-row: 5;
     margin-top: 0.75rem;
   }
-  .chapters-section {
+  .volumes-section {
     grid-row: 6;
+    min-width: 0;
+    margin-top: 1.75rem;
+  }
+  .volumes-section h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+  }
+  /* Le rail va jusqu'aux bords de l'écran et se fait défiler au doigt */
+  .volumes-track {
+    gap: 0.75rem;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter);
+  }
+  .volumes-track li {
+    flex-basis: 104px;
+  }
+  .volumes-rail .carousel-prev,
+  .volumes-rail .carousel-next {
+    display: none;
+  }
+  /* Les flèches passent sous la couverture (le balayage marche aussi) */
+  .volume-viewer .carousel-prev,
+  .volume-viewer .carousel-next {
+    display: flex;
+    top: auto;
+    bottom: 1rem;
+    transform: none;
+  }
+  .volume-viewer img {
+    height: auto;
+    width: min(86vw, 50dvh);
+  }
+  .chapters-section {
+    grid-row: 7;
     margin-top: 1.75rem;
   }
 

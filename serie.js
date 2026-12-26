@@ -184,6 +184,7 @@ function buildPage(serie) {
         ${icon(source.isX ? "x" : "external")} Voir l’original
       </a>` : ""}
     </div>
+    <div class="volumes-section" hidden></div>
     <div class="chapters-section">
       <div class="chapters-header">
         <h2 class="section-title">Chapitres</h2>
@@ -225,6 +226,8 @@ function buildPage(serie) {
     synopsisToggle.setAttribute("aria-expanded", String(open));
     synopsisToggle.textContent = open ? "Réduire" : "Lire la suite";
   });
+
+  buildVolumes(content.querySelector(".volumes-section"), serie);
 
   // 4) Préparez vos données + état de tri
   const chaptersArray = Object.entries(serie.chapters).map(e => ({num:e[0],data:e[1]}));
@@ -389,4 +392,132 @@ function buildPage(serie) {
     container.style.opacity = "1";
     container.style.transform = "translateY(0)";
   });
+}
+
+/* ===== Couvertures des tomes ===================================== */
+
+// Champ « volume_covers » du JSON de la série : { "1": "https://…", "2": "https://…" }.
+// Ces images sont déjà en WebP (1120 px de large) sur img.teamscanr.fr, avec une miniature « 01-320.webp » à côté
+// de « 01.webp » : pas besoin de wsrv.nl. Sans miniature, on affiche la grande image.
+const volumeThumb = url => url.replace(/(\/tomes\/.+)\.webp$/, "$1-320.webp");
+
+// Avec un seul tome, la section répéterait la couverture de la fiche : elle reste masquée.
+function buildVolumes(section, serie) {
+  const volumes = Object.entries(serie.volume_covers || {})
+    .map(([num, url]) => ({ num, url }))
+    .sort((a, b) => parseFloat(a.num) - parseFloat(b.num));
+  if (volumes.length < 2) return;
+
+  section.hidden = false;
+  section.innerHTML = `
+    <h2 class="section-title">Tomes</h2>
+    <div class="volumes-rail">
+      <button class="carousel-prev" type="button" aria-label="Tomes précédents" hidden>${icon("chevron-left")}</button>
+      <ul class="volumes-track">
+        ${volumes.map(({ num, url }) => `
+        <li>
+          <button class="volume-cover" type="button" aria-label="Agrandir la couverture du tome ${escapeAttr(num)}">
+            <img src="${escapeAttr(volumeThumb(url))}" data-original="${escapeAttr(url)}" alt="" width="320" height="457"
+              onerror="this.onerror=null;this.src=this.dataset.original" loading="lazy" decoding="async">
+            <span>Tome ${escapeAttr(num)}</span>
+          </button>
+        </li>`).join("")}
+      </ul>
+      <button class="carousel-next" type="button" aria-label="Tomes suivants" hidden>${icon("chevron-right")}</button>
+    </div>
+  `;
+
+  // Flèches : affichées seulement s'il reste des tomes de ce côté
+  const track = section.querySelector(".volumes-track");
+  const prev = section.querySelector(".carousel-prev");
+  const next = section.querySelector(".carousel-next");
+  const updateArrows = () => {
+    prev.hidden = track.scrollLeft < 2;
+    next.hidden = track.scrollLeft + track.clientWidth > track.scrollWidth - 2;
+  };
+  prev.addEventListener("click", () => track.scrollBy({ left: -track.clientWidth * 0.8 }));
+  next.addEventListener("click", () => track.scrollBy({ left: track.clientWidth * 0.8 }));
+  track.addEventListener("scroll", updateArrows, { passive: true });
+  new ResizeObserver(updateArrows).observe(track);
+
+  const openViewer = createVolumeViewer(volumes, serie);
+  track.querySelectorAll(".volume-cover").forEach((btn, i) =>
+    btn.addEventListener("click", () => openViewer(i)));
+}
+
+// Couverture en grand : flèches du clavier, boutons ou balayage pour changer de tome
+function createVolumeViewer(volumes, serie) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "volume-viewer";
+  dialog.setAttribute("aria-label", `Couvertures des tomes de ${serie.title}`);
+  dialog.innerHTML = `
+    <button class="viewer-close" type="button" aria-label="Fermer">${icon("xmark")}</button>
+    <button class="carousel-prev" type="button" aria-label="Tome précédent">${icon("chevron-left")}</button>
+    <figure>
+      <div class="viewer-image"></div>
+      <figcaption>
+        <span class="viewer-title" aria-live="polite"></span>
+        <a class="button">${icon("play")} Lire ce tome</a>
+      </figcaption>
+    </figure>
+    <button class="carousel-next" type="button" aria-label="Tome suivant">${icon("chevron-right")}</button>
+  `;
+  document.body.appendChild(dialog);
+
+  const prev = dialog.querySelector(".carousel-prev");
+  const next = dialog.querySelector(".carousel-next");
+  const readLink = dialog.querySelector("figcaption .button");
+  let current = 0;
+
+  // Premier chapitre disponible du tome ; aucun si le tome n'est pas encore traduit
+  const firstChapterOf = num => Object.keys(serie.chapters)
+    .filter(chapter => String(serie.chapters[chapter].volume || "") === num)
+    .sort((a, b) => parseFloat(a) - parseFloat(b))[0];
+
+  const show = index => {
+    if (index < 0 || index >= volumes.length) return;
+    current = index;
+    const { num, url } = volumes[index];
+    const img = new Image();
+    img.alt = `Couverture du tome ${num} de ${serie.title}`;
+    img.src = url;
+    dialog.querySelector(".viewer-image").replaceChildren(img);
+    // Tomes voisins chargés d'avance : on passe de l'un à l'autre sans attendre
+    [volumes[index + 1], volumes[index - 1]].filter(Boolean).forEach(v => { new Image().src = v.url; });
+    dialog.querySelector(".viewer-title").textContent = `Tome ${num}`;
+    const chapter = firstChapterOf(num);
+    readLink.hidden = !chapter;
+    if (chapter) readLink.href = `/${serie.slug}/${chapter}/1/`;
+    prev.disabled = index === 0;
+    next.disabled = index === volumes.length - 1;
+  };
+
+  prev.addEventListener("click", () => show(current - 1));
+  next.addEventListener("click", () => show(current + 1));
+  dialog.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") show(current - 1);
+    if (e.key === "ArrowRight") show(current + 1);
+  });
+
+  let touch = null;
+  dialog.addEventListener("touchstart", e => {
+    touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  dialog.addEventListener("touchend", e => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.x;
+    const dy = e.changedTouches[0].clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx < 0 ? 1 : -1));
+  });
+
+  // Un clic en dehors de la couverture et des boutons ferme la vue
+  dialog.addEventListener("click", e => {
+    if (e.target.closest(".viewer-close") || !e.target.closest("img, button, figcaption")) dialog.close();
+  });
+
+  return index => {
+    show(index);
+    dialog.showModal();
+  };
 }
