@@ -185,10 +185,12 @@ export const prefersReducedMotion = () =>
 // { [slug]: { chapter: "12", page: 3, read: ["1", "2", ...], at: <timestamp> } }
 const PROGRESS_KEY = "scanr-progress";
 
-export function readProgress(slug) {
+export function readAllProgress() {
   try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}")[slug] || null;
+    return JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}") || {};
   } catch {
-    return null;
+    return {};
   }
 }
+
+export const readProgress = (slug) => readAllProgress()[slug] || null;

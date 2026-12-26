@@ -20,11 +20,18 @@ document.addEventListener("DOMContentLoaded", () => {
 // ─────────────────────────────────  app.js ─────────────────────────────────────
 import {
   loadAllSeries, coverImg, escapeAttr, initHeader, prefersReducedMotion, timeAgo, formatCredit, icon,
-} from "./common.js?v=4";
+  readAllProgress,
+} from "./common.js?v=5";
 
 initHeader();
 
-const latestContainer = document.querySelector(".latest-chapters");
+// Cartes grises pendant le chargement : la page ne saute pas quand les séries arrivent
+const skeletons = (className, count) =>
+  `<div class="${className} skeleton" aria-hidden="true"></div>`.repeat(count);
+document.querySelector(".carousel-track").innerHTML = skeletons("chapter-card", 4);
+document.querySelectorAll(".series-grid").forEach((grid) => {
+  grid.innerHTML = skeletons("series-card", 6);
+});
 
 const maybeNewBadge = (lastUpdated) =>
   Date.now() - lastUpdated < 3 * 24 * 60 * 60 * 1000
@@ -54,7 +61,7 @@ function renderChapter(c, i) {
     <div class="chapter-cover">
       ${coverImg(c.serieCover, `${c.serieTitle} – Cover`, {
         width: 400,
-        sizes: "(max-width: 768px) 90vw, (max-width: 1024px) 50vw, 25vw",
+        sizes: "(max-width: 768px) 34vw, (max-width: 1024px) 50vw, 25vw",
         eager: i < 4,
       })}
       ${maybeMultiChapter(c.latest)}
@@ -85,7 +92,7 @@ function renderSeries(s) {
   return `
   <div class="series-card" >
     <div class="series-cover">
-      ${coverImg(s.cover, `${s.title} – Cover`, { width: 200, sizes: "140px" })}
+      ${coverImg(s.cover, `${s.title} – Cover`, { width: 200, sizes: "(max-width: 768px) 30vw, 140px" })}
     </div>
     <div class="series-info">
       <h3 class="series-title"><a class="series-link" href="${s.urlSerie}">${s.title}</a></h3>
@@ -103,7 +110,7 @@ function renderSeries(s) {
       ${
         !s.os
           ? `<div class="meta">
-              Dernier chapitre :
+              <span class="last-chapter-label">Dernier chapitre :</span>
               <a
                 href="${lastChapUrl}"
                 class="chapter-number-stylish"
@@ -118,6 +125,62 @@ function renderSeries(s) {
   </div>`;
 }
 
+// Reprendre la lecture : dernières séries ouvertes dans le lecteur (voir cubari/override.js).
+// Une série lue jusqu'au dernier chapitre disparaît au bout de 3 jours, et revient à la sortie suivante.
+function renderResume(allSeries) {
+  const progress = readAllProgress();
+  const items = allSeries
+    .filter(s => !s.konami && s.chapters[progress[s.slug]?.chapter])
+    .map(s => {
+      const { chapter, page, at = 0 } = progress[s.slug];
+      const remaining = Object.keys(s.chapters).filter(n => parseFloat(n) > parseFloat(chapter)).length;
+      return { s, chapter, page: page || 1, at, remaining };
+    })
+    .filter(({ remaining, at }) => remaining > 0 || Date.now() - at < 3 * 24 * 60 * 60 * 1000)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 8);
+  if (!items.length) return;
+
+  document.querySelector(".resume-track").innerHTML = items.map(({ s, chapter, page, remaining }) => {
+    const total = Object.keys(s.chapters).length;
+    const single = s.os && total === 1;
+    const label = single ? `One-shot · page ${page}` : `Chap. ${chapter} · page ${page}`;
+    const rest = single ? "" : remaining
+      ? `${remaining} chapitre${remaining > 1 ? "s" : ""} à suivre`
+      : "Dernier chapitre paru";
+    return `
+    <a class="resume-card" href="${s.urlSerie}/${chapter}/${page}/">
+      <div class="resume-cover">${coverImg(s.cover, "", { width: 120, sizes: "56px" })}</div>
+      <div class="resume-info">
+        <div class="resume-title">${s.title}</div>
+        <div class="resume-chapter">${label}</div>
+        ${rest ? `<div class="resume-rest">${rest}</div>
+        <div class="resume-bar"><span style="width:${Math.round(((total - remaining) / total) * 100)}%"></span></div>` : ""}
+      </div>
+      <span class="resume-play">${icon("play")}</span>
+    </a>`;
+  }).join("");
+  document.getElementById("resume-section").hidden = false;
+}
+
+// Onglets du catalogue (mobile) : nombre de séries et section en cours de lecture
+function initCatalogTabs() {
+  const tabs = [...document.querySelectorAll(".catalog-tabs a")];
+  const sections = tabs.map(tab => document.querySelector(tab.hash));
+  tabs.forEach((tab, i) => {
+    tab.querySelector(".tab-count").textContent = sections[i].querySelectorAll(".series-card").length;
+  });
+  const update = () => {
+    // Dernière section passée sous les onglets ; la première tant qu'on est au-dessus
+    const current = Math.max(0, sections.findLastIndex(s => s.getBoundingClientRect().top < 160));
+    tabs.forEach((tab, i) => {
+      if (i === current) tab.setAttribute("aria-current", "true");
+      else tab.removeAttribute("aria-current");
+    });
+  };
+  window.addEventListener("scroll", update, { passive: true });
+  update();
+}
 
 // 2) À partir de ces séries, bâtir liste de chapitres et liste de séries
 async function bootstrap() {
@@ -133,6 +196,9 @@ async function bootstrap() {
     document.querySelector('.on-going').innerHTML   = onGoing.map(renderSeries).join('');
     document.querySelector('.one-shot').innerHTML   = os.map(renderSeries).join('');
     document.querySelector('.completed').innerHTML  = completed.map(renderSeries).join('');
+
+    renderResume(allSeries);
+    initCatalogTabs();
 
     // Construction et tri des derniers chapitres
     const allChapters = allSeries

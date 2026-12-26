@@ -2,8 +2,8 @@
 // Exemple : https://teamscanr.fr/kaguya-sama
 import {
   loadSerie, getStatusLabel, coverImg, readProgress, initHeader, normalizeText, timeAgo, formatCredit, icon,
-  escapeAttr,
-} from "./common.js?v=4";
+  escapeAttr, thumbUrl,
+} from "./common.js?v=5";
 
 // Lien vers la publication originale (fan comics, doujins…) : champ « source » du JSON de la série.
 // Seuls les liens http(s) sont acceptés ; X/Twitter garde son icône.
@@ -142,7 +142,7 @@ function buildPage(serie) {
     <div class="cover">
       ${coverImg(serie.cover, `Couverture de ${serie.title}`, {
         width: 400,
-        sizes: "(max-width: 768px) 90vw, 300px",
+        sizes: "(max-width: 768px) 116px, 300px",
         eager: true,
       })}
     </div>
@@ -167,7 +167,10 @@ function buildPage(serie) {
   content.innerHTML = `
     <div class="serie-header">
       <h1 class="section-title">${serie.title}</h1>
-      <p class="synopsis">${serie.description||"Pas de synopsis."}</p>
+      <div class="synopsis-block">
+        <p class="synopsis" id="synopsis">${serie.description||"Pas de synopsis."}</p>
+        <button class="synopsis-toggle" type="button" aria-expanded="false" aria-controls="synopsis" hidden>Lire la suite</button>
+      </div>
     </div>
     <div class="serie-button">
       <a id="commencer" class="button">${icon("play")} Commencer</a>
@@ -201,8 +204,27 @@ function buildPage(serie) {
 
 
 
-  container.append(aside, content);
+  // Couverture floutée derrière le haut de la fiche, sur mobile seulement
+  const backdrop = document.createElement("div");
+  backdrop.className = "serie-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+  backdrop.innerHTML = `<img src="${thumbUrl(serie.cover, 400)}" alt="">`;
+
+  container.append(backdrop, aside, content);
   main.appendChild(container);
+
+  // Sur mobile le synopsis est coupé (CSS) : « Lire la suite » n'apparaît que s'il dépasse
+  const synopsis = content.querySelector(".synopsis");
+  const synopsisToggle = content.querySelector(".synopsis-toggle");
+  new ResizeObserver(() => {
+    if (synopsis.classList.contains("is-open")) return;
+    synopsisToggle.hidden = synopsis.scrollHeight <= synopsis.clientHeight + 1;
+  }).observe(synopsis);
+  synopsisToggle.addEventListener("click", () => {
+    const open = synopsis.classList.toggle("is-open");
+    synopsisToggle.setAttribute("aria-expanded", String(open));
+    synopsisToggle.textContent = open ? "Réduire" : "Lire la suite";
+  });
 
   // 4) Préparez vos données + état de tri
   const chaptersArray = Object.entries(serie.chapters).map(e => ({num:e[0],data:e[1]}));

@@ -1,4 +1,4 @@
-import { loadAllSeries, getStatusLabel, thumbUrl, normalizeText, joinVal } from "./common.js?v=4";
+import { loadAllSeries, getStatusLabel, thumbUrl, normalizeText, joinVal } from "./common.js?v=5";
 
 document.addEventListener("DOMContentLoaded", () => {
   const toggle = document.getElementById("header-search-toggle");
@@ -7,8 +7,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const input = document.getElementById("header-search-input");
   const meta = panel?.querySelector(".search-results-meta");
   const results = panel?.querySelector(".search-results");
+  const genres = panel?.querySelector(".search-genres");
 
-  if (!toggle || !panel || !form || !input || !meta || !results) return;
+  if (!toggle || !panel || !form || !input || !meta || !results || !genres) return;
 
   const state = {
     allSeries: [],
@@ -79,13 +80,40 @@ document.addEventListener("DOMContentLoaded", () => {
     return link;
   };
 
+  // Genres les plus fréquents, proposés tant que rien n'est tapé
+  const renderGenres = () => {
+    if (genres.childElementCount || !state.allSeries.length) return;
+    const counts = new Map();
+    state.allSeries.forEach(({ tags }) => {
+      if (Array.isArray(tags)) tags.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+    });
+    [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 14)
+      .forEach(([tag]) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "search-genre";
+        chip.textContent = tag;
+        chip.addEventListener("click", (event) => {
+          // La puce disparaît au clic : sans ça, le clic passerait pour un clic hors du panneau
+          event.stopPropagation();
+          input.value = tag;
+          renderMatches();
+        });
+        genres.appendChild(chip);
+      });
+  };
+
   const renderMatches = (query = input.value) => {
     const trimmedQuery = query.trim();
     clearResults();
+    genres.hidden = Boolean(trimmedQuery);
 
     if (!trimmedQuery) {
       state.lastMatches = [];
-      updateMeta("Commencez à taper pour rechercher une série.");
+      renderGenres();
+      updateMeta(genres.childElementCount ? "Ou parcourez par genre :" : "Commencez à taper pour rechercher une série.");
       return;
     }
 
@@ -120,7 +148,6 @@ document.addEventListener("DOMContentLoaded", () => {
       })
       .filter(Boolean)
       .sort((a, b) => b.score - a.score || a.serie.title.localeCompare(b.serie.title))
-      .slice(0, 8)
       .map(({ serie }) => serie);
 
     state.lastMatches = matches;
@@ -143,11 +170,13 @@ document.addEventListener("DOMContentLoaded", () => {
     panel.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
     updateMeta("Chargement des séries...");
+    // Tout de suite, pendant le geste : sinon iOS n'ouvre pas le clavier
+    input.focus();
     if (!state.allSeries.length && !state.loading) {
       await ensureSeriesLoaded();
     }
+    if (state.loadingPromise) await state.loadingPromise;
     renderMatches();
-    requestAnimationFrame(() => input.focus());
   };
 
   const closePanel = () => {
