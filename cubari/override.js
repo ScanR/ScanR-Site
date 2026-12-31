@@ -181,7 +181,7 @@
 
   // Interface ScanR (interface.js + interface.css), téléphone et PC. Ces fichiers restent 4 h en cache : augmenter
   // INTERFACE_VERSION à chaque modification. En cas d'échec de chargement, l'interface de Cubari réapparaît.
-  const INTERFACE_VERSION = 1;
+  const INTERFACE_VERSION = 2;
   // Pas d'aperçu de l'ancien menu pendant le chargement. Sur PC il garde sa place, la page ne bouge donc pas.
   const aside = document.querySelector("#rdr-main > aside");
   if (aside) aside.style.cssText = matchMedia("(max-width: 700px)").matches ? "display: none" : "visibility: hidden";

@@ -862,6 +862,11 @@ html.scanr-d body:not(.direction-ttb) .ReaderImageWrapper img {
   min-height: 0;
   margin-block: auto;
 }
+/* Le translate3d de Cubari crée un calque par image. Leur arrondi séparé peut
+   laisser apparaître un trait de fond à la jonction des deux pages. */
+html.scanr-d .ReaderImageWrapper.two-page img {
+  transform: none;
+}
 html.scanr-d body.fit-all_limit:not(.direction-ttb) .ReaderImageWrapper img {
   flex: 0 1 auto;
 }
