@@ -149,25 +149,17 @@
     // Lecteur Cubari modifié : on garde ses couleurs
   }
 
-  // Interface mobile (mobile.js + mobile.css). Ces fichiers restent 4 h en cache : augmenter MOBILE_VERSION à
-  // chaque modification. En cas d'échec de chargement, l'interface de Cubari réapparaît.
-  const MOBILE_VERSION = 4;
-  const mobileQuery = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
-  const loadMobile = () => {
-    if (!mobileQuery.matches) return;
-    mobileQuery.removeEventListener("change", loadMobile);
-    const aside = document.querySelector("#rdr-main > aside");
-    if (aside) aside.style.display = "none"; // pas d'aperçu de l'ancien menu pendant le chargement
-    const add = (tag, props) => new Promise((resolve, reject) => {
-      document.head.append(Object.assign(document.createElement(tag), props, { onload: resolve, onerror: reject }));
-    });
-    add("link", { rel: "stylesheet", href: `/cubari/mobile.css?v=${MOBILE_VERSION}` })
-      .then(() => add("script", { src: `/cubari/mobile.js?v=${MOBILE_VERSION}` }))
-      .catch(() => {})
-      .finally(() => {
-        if (aside) aside.style.display = "";
-      });
-  };
-  mobileQuery.addEventListener("change", loadMobile);
-  loadMobile();
+  // Interface ScanR (interface.js + interface.css), téléphone et PC. Ces fichiers restent 4 h en cache : augmenter
+  // INTERFACE_VERSION à chaque modification. En cas d'échec de chargement, l'interface de Cubari réapparaît.
+  const INTERFACE_VERSION = 1;
+  // Pas d'aperçu de l'ancien menu pendant le chargement. Sur PC il garde sa place, la page ne bouge donc pas.
+  const aside = document.querySelector("#rdr-main > aside");
+  if (aside) aside.style.cssText = matchMedia("(max-width: 700px)").matches ? "display: none" : "visibility: hidden";
+  const add = (tag, props) => new Promise((resolve, reject) => {
+    document.head.append(Object.assign(document.createElement(tag), props, { onload: resolve, onerror: reject }));
+  });
+  add("link", { rel: "stylesheet", href: `/cubari/interface.css?v=${INTERFACE_VERSION}` })
+    .then(() => add("script", { src: `/cubari/interface.js?v=${INTERFACE_VERSION}` }))
+    .catch(() => {})
+    .finally(() => aside?.removeAttribute("style"));
 })();

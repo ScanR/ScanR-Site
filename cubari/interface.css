@@ -1,5 +1,5 @@
-/* Interface mobile du lecteur (voir mobile.js). Tout est limité à html.scanr-m : si mobile.js ne peut pas
-   démarrer, l'interface d'origine de Cubari reste en place. */
+/* Interface ScanR du lecteur (voir interface.js) : html.scanr partout, html.scanr-m sur téléphone, html.scanr-d
+   sur PC et tablette. Sans interface.js, aucune de ces classes n'est posée et l'interface de Cubari reste en place. */
 
 /* ── Cubari : on masque ses commandes et la page prend tout l'écran ── */
 html.scanr-m,
@@ -7,12 +7,12 @@ html.scanr-m body {
   height: auto;
   max-height: none;
 }
-html.scanr-m main > aside,
-html.scanr-m .rdr-page-selector,
-html.scanr-m main > .zoom-level,
-html.scanr-m .hover-prev,
-html.scanr-m .hover-next,
-html.scanr-m .Tooltippy:not(.Error) {
+html.scanr main > aside,
+html.scanr .rdr-page-selector,
+html.scanr main > .zoom-level,
+html.scanr .hover-prev,
+html.scanr .hover-next,
+html.scanr .Tooltippy:not(.Error) {
   display: none !important;
 }
 html.scanr-m main {
@@ -70,10 +70,10 @@ html.scanr-m .direction-ttb .rdr-image-wrap .ReaderImageWrapper img {
 }
 
 /* Page en cours de chargement : fond discret à la place du logo Cubari */
-html.scanr-m .rdr-image-wrap .ReaderImageWrapper img {
+html.scanr .rdr-image-wrap .ReaderImageWrapper img {
   background: none;
 }
-html.scanr-m .ReaderImageWrapper:not(.scanr-ok) img {
+html.scanr .ReaderImageWrapper:not(.scanr-ok) img {
   background: var(--sidebarCol);
   animation: scanr-pulse 1.4s ease-in-out infinite alternate;
 }
@@ -89,7 +89,7 @@ html.scanr-m body:not(.direction-ttb) .ReaderImageWrapper:not(.scanr-ok) img {
 }
 
 /* Fin de chapitre (défilement vertical) */
-html.scanr-m .nextCha {
+html.scanr .nextCha {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -107,15 +107,15 @@ html.scanr-m .nextCha {
   text-shadow: none;
   opacity: 1;
 }
-html.scanr-m .nextCha::before,
-html.scanr-m .nextCha::after {
+html.scanr .nextCha::before,
+html.scanr .nextCha::after {
   content: none;
 }
-html.scanr-m .nextCha small {
+html.scanr .nextCha small {
   font-size: 13px;
   font-weight: 600;
 }
-html.scanr-m .nextCha strong {
+html.scanr .nextCha strong {
   font-size: 17px;
   font-weight: 800;
 }
@@ -124,7 +124,7 @@ html.scanr-m .nextCha strong {
 .scanr-ui {
   display: none;
 }
-html.scanr-m .scanr-ui {
+html.scanr .scanr-ui {
   display: block;
   color: var(--textCol);
   font-family: "Urbanist", system-ui, sans-serif;
@@ -524,14 +524,408 @@ html.scanr-m:has(.scanr-sheet[open]) {
   transform: translate(-50%, 0);
 }
 
+/* Éléments du menu latéral, inutiles sur téléphone */
+html.scanr-m :is(.scanr-foot, .scanr-edge, .scanr-unfold, [data-el="fold"]) {
+  display: none;
+}
+
+/* ══ PC et tablette : menu latéral ══ */
+html.scanr-d {
+  --side: 308px; /* largeur du menu de Cubari : rien ne bouge au chargement */
+}
+html.scanr-d main {
+  box-sizing: border-box;
+  padding-left: var(--side);
+}
+html.scanr-d.scanr-closed main {
+  padding-left: 0;
+}
+html.scanr-d .rdr-area {
+  min-width: 0;
+  cursor: default;
+}
+html.scanr-d body:is(.direction-ltr, .direction-rtl).clickTurnPage-true .rdr-area {
+  cursor: pointer;
+}
+html.scanr-d.scanr-idle .rdr-area {
+  cursor: none !important;
+}
+
+html.scanr-d .scanr-ui {
+  position: fixed;
+  z-index: 50;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--side);
+  background: var(--sidebarCol);
+  border-right: 1px solid rgb(128 128 128 / 0.22);
+}
+html.scanr-d .scanr-ui button {
+  cursor: pointer;
+}
+html.scanr-d .scanr-ui button:disabled {
+  cursor: default;
+}
+html.scanr-d.scanr-closed .scanr-ui {
+  width: 0;
+  border: 0;
+}
+html.scanr-d.scanr-closed :is(.scanr-bar, .scanr-foot, .scanr-sheet:not(:modal)) {
+  display: none;
+}
+html.scanr-d .scanr-bar {
+  position: static;
+  flex: none;
+  border: 0;
+  background: none;
+}
+html.scanr-d .scanr-top {
+  align-items: flex-start;
+  padding: 10px 8px 4px;
+}
+html.scanr-d [data-el="share"] {
+  display: none;
+}
+html.scanr-d .scanr-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+html.scanr-d .scanr-heading {
+  padding: 2px 4px;
+  cursor: default !important;
+  pointer-events: none;
+}
+html.scanr-d .scanr-heading b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 36px;
+}
+html.scanr-d .scanr-heading span {
+  display: -webkit-box;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+html.scanr-d .scanr-bottom {
+  padding: 4px 14px 10px;
+}
+html.scanr-d .scanr-pages {
+  padding: 0 2px;
+}
+html.scanr-d .scanr-pages input {
+  cursor: pointer;
+}
+html.scanr-d .scanr-nav {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+html.scanr-d .scanr-nav button {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--readerBg);
+  font-size: 14px;
+}
+html.scanr-d .scanr-nav svg {
+  width: 18px;
+  height: 18px;
+}
+html.scanr-d .scanr-nav [data-el="prev"] { order: 1; }
+html.scanr-d .scanr-nav [data-el="next"] { order: 2; flex-direction: row-reverse; }
+html.scanr-d .scanr-nav [data-el="list"] { order: 3; }
+html.scanr-d .scanr-nav [data-el="tune"] { order: 4; }
+/* Onglets : posés sur le trait qui les relie au panneau */
+html.scanr-d .scanr-nav :is([data-el="list"], [data-el="tune"]) {
+  height: 44px;
+  margin: 8px 0 -10px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+}
+html.scanr-d .scanr-nav [aria-pressed="true"] {
+  border-bottom-color: var(--accentCol);
+}
+html.scanr-d .scanr-nav [aria-pressed="false"] {
+  opacity: 0.7;
+}
+
+/* Panneaux dans le menu */
+html.scanr-d .scanr-sheet:not(:modal) {
+  position: static;
+  flex: 1;
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgb(128 128 128 / 0.22);
+  border-radius: 0;
+  background: none;
+  animation: none;
+}
+html.scanr-d .scanr-sheet:not(:modal) > header {
+  display: none;
+}
+html.scanr-d .scanr-sheet:not(:modal) .scanr-body {
+  padding: 0 14px 14px;
+  scrollbar-width: thin;
+}
+html.scanr-d .scanr-sheet:not(:modal) .scanr-chapters {
+  padding-inline: 8px;
+}
+html.scanr-d .scanr-filter {
+  height: 38px;
+  margin: 0 14px 8px;
+  font-size: 14px !important;
+}
+html.scanr-d .scanr-chapters button {
+  min-height: 38px;
+  padding: 6px 8px;
+  gap: 8px;
+  font-size: 14px;
+}
+html.scanr-d .scanr-chapters b {
+  min-width: 36px;
+}
+html.scanr-d .scanr-group:first-child {
+  margin-top: 0;
+}
+html.scanr-d .scanr-choices button {
+  min-height: 36px;
+  font-size: 13px;
+}
+html.scanr-d .scanr-actions :is(button, a) {
+  min-height: 42px;
+  font-size: 14px;
+}
+.scanr-stepper {
+  align-items: center;
+}
+.scanr-stepper button {
+  flex: 0 0 44px;
+  font-size: 20px !important;
+}
+.scanr-stepper button:disabled {
+  opacity: 0.3;
+}
+.scanr-stepper output {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.scanr-foot {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-top: auto;
+  padding: 6px 8px;
+  border-top: 1px solid rgb(128 128 128 / 0.22);
+}
+.scanr-foot button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 0;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.scanr-foot button[hidden] {
+  display: none;
+}
+.scanr-foot svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Fenêtres (raccourcis, fin de la série) : centrées */
+html.scanr-d .scanr-sheet:modal {
+  inset: 0;
+  width: 420px;
+  max-width: calc(100% - 32px);
+  height: fit-content;
+  margin: auto;
+  border-radius: 18px;
+}
+html.scanr-d .scanr-sheet:modal header {
+  padding: 12px 10px 6px 20px;
+}
+.scanr-keys div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  font-size: 15px;
+}
+.scanr-keys dt {
+  flex: 0 0 92px;
+}
+.scanr-keys kbd {
+  display: inline-block;
+  min-width: 30px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--readerBg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Menu masqué : bouton pour le rouvrir, avec la page en cours */
+.scanr-unfold {
+  display: none;
+}
+html.scanr-d.scanr-closed .scanr-unfold {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: 12px;
+  background: var(--sidebarCol);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+html.scanr-d.scanr-closed :is(.is-awake .scanr-unfold, .scanr-unfold:focus-visible, .scanr-unfold:hover) {
+  opacity: 1;
+}
+html.scanr-d:not(.scanr-closed) .scanr-progress {
+  display: none;
+}
+
+/* Côtés cliquables : flèche affichée au passage de la souris */
+.scanr-edge {
+  position: fixed;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: var(--sidebarCol);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.scanr-edge.is-left {
+  left: calc(var(--side) + 16px);
+}
+html.scanr-closed .scanr-edge.is-left {
+  left: 16px;
+}
+.scanr-edge.is-right {
+  right: 24px;
+}
+.is-awake[data-zone="left"] .is-left,
+.is-awake[data-zone="right"] .is-right {
+  opacity: 1;
+}
+html.scanr-d .scanr-toast {
+  bottom: 32px;
+}
+
+@media (hover: hover) {
+  html.scanr-d :is(.scanr-icon, .scanr-foot button, .scanr-chapters button:not([aria-current])):hover {
+    background: rgb(128 128 128 / 0.18);
+  }
+  html.scanr-d :is(.scanr-nav button:enabled, .scanr-choices button:enabled:not([aria-pressed="true"]), .scanr-actions button, .scanr-actions a):hover {
+    color: var(--accentCol);
+    opacity: 1;
+  }
+}
+
+/* Pages, une par une */
+html.scanr-d body:not(.direction-ttb) .ReaderImageWrapper img {
+  min-width: 0;
+  min-height: 0;
+  margin-block: auto;
+}
+html.scanr-d body.fit-all_limit:not(.direction-ttb) .ReaderImageWrapper img {
+  flex: 0 1 auto;
+}
+html.scanr-d body.fit-all_limit:not(.direction-ttb) .ReaderImageWrapper:not(.scanr-ok) img {
+  width: auto;
+  height: 100%;
+  aspect-ratio: var(--scanr-ratio, 0.7);
+}
+/* « En largeur » : largeur choisie, on défile dans la page */
+html.scanr-d body.fit-width:not(.direction-ttb) .ReaderImageWrapper img {
+  flex: 0 0 auto;
+  width: var(--scanr-width);
+  max-width: none !important;
+  height: auto;
+  aspect-ratio: auto var(--scanr-ratio, 0.7);
+}
+html.scanr-d body.fit-width:not(.direction-ttb) .ReaderImageWrapper.two-page img {
+  width: calc(var(--scanr-width) / 2);
+}
+
+/* Défilement vertical */
+html.scanr-d .direction-ttb .rdr-image-wrap .ReaderImageWrapper {
+  min-height: 0 !important;
+  margin-bottom: 10px;
+}
+html.scanr-d .direction-ttb .rdr-image-wrap .ReaderImageWrapper img {
+  flex: 0 0 auto;
+  width: var(--scanr-width);
+  min-width: 0;
+  max-width: none !important;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto var(--scanr-ratio, 0.7);
+}
+html.scanr-d .nextCha {
+  margin-bottom: 48px;
+  cursor: pointer;
+}
+
+/* Fenêtre étroite ou tablette : le menu recouvre la page */
+@media (max-width: 1000px) {
+  html.scanr-d main {
+    padding-left: 0;
+  }
+  html.scanr-d:not(.scanr-closed) .scanr-ui {
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5);
+    clip-path: inset(0 -100vmax 0 0);
+  }
+  html.scanr-d .scanr-edge {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scanr-bar,
   .scanr-progress,
+  .scanr-unfold,
+  .scanr-edge,
   .scanr-toast {
     transition: none;
   }
   .scanr-sheet[open],
-  html.scanr-m .ReaderImageWrapper:not(.scanr-ok) img {
+  html.scanr .ReaderImageWrapper:not(.scanr-ok) img {
     animation: none;
   }
 }

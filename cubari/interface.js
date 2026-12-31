@@ -1,12 +1,16 @@
-// Interface mobile du lecteur Cubari, chargée par override.js avec mobile.css : barres escamotables, liste des
-// chapitres et réglages en français. Elle pilote les objets globaux de Cubari (Reader, Settings, Loda…).
-// Toute modification de ce fichier ou de mobile.css demande d'augmenter MOBILE_VERSION dans override.js.
+// Interface ScanR du lecteur Cubari, chargée par override.js avec interface.css. Elle pilote les objets globaux de
+// Cubari (Reader, Settings, Loda…). Un seul balisage, deux dispositions choisies par interface.css :
+//   - téléphone (html.scanr-m) : barres escamotables en haut et en bas, chapitres et réglages dans des panneaux ;
+//   - PC et tablette (html.scanr-d) : menu latéral repliable, où ces deux panneaux deviennent des onglets.
+// Toute modification de ce fichier ou de interface.css demande d'augmenter INTERFACE_VERSION dans override.js.
 (() => {
-  if (window.scanrMobile || !Reader?._ || !Settings?.get) return;
-  window.scanrMobile = true;
+  if (window.scanrInterface || !Reader?._ || !Settings?.get) return;
+  window.scanrInterface = true;
 
   // Téléphone tenu droit (seuil de Cubari) ou couché
   const mq = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
+  // Fenêtre étroite ou tablette : le menu latéral passe par-dessus la page au lieu de la pousser
+  const narrow = matchMedia("(max-width: 1000px)");
   const root = document.documentElement;
   const main = document.getElementById("rdr-main");
   const viewer = Reader._.image_viewer;
@@ -22,6 +26,9 @@
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     download: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>',
+    side: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9.5 5v14"/>',
+    full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+    keys: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>',
     link: '<path d="M14 5h5v5M19 5l-8 8M10 6H5v13h13v-5"/>',
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -38,6 +45,7 @@
       <a class="scanr-icon" data-el="back" aria-label="Retour à la fiche de la série">${icon("back")}</a>
       <button class="scanr-heading" type="button" data-el="heading"><b data-el="title"></b><span data-el="chapter"></span></button>
       <button class="scanr-icon" type="button" data-el="share" aria-label="Partager cette page">${icon("share")}</button>
+      <button class="scanr-icon" type="button" data-el="fold" aria-label="Masquer le menu" title="Masquer le menu (M)">${icon("side")}</button>
     </div>
     <div class="scanr-bar scanr-bottom">
       <div class="scanr-pages">
@@ -52,6 +60,9 @@
       </div>
     </div>
     <div class="scanr-progress"></div>
+    <button class="scanr-unfold" type="button" data-el="unfold" aria-label="Afficher le menu" title="Afficher le menu (M)">${icon("side")}<span data-el="unfoldCount"></span></button>
+    <div class="scanr-edge is-left" aria-hidden="true">${icon("back")}</div>
+    <div class="scanr-edge is-right" aria-hidden="true">${icon("next")}</div>
     <dialog class="scanr-sheet" data-el="chaptersSheet" aria-label="Chapitres">
       <header><h2>Chapitres</h2><button class="scanr-icon" type="button" data-close aria-label="Fermer">${icon("close")}</button></header>
       <input class="scanr-filter" type="search" data-el="filter" placeholder="Numéro ou titre" aria-label="Chercher un chapitre" autocomplete="off" enterkeyhint="search">
@@ -60,6 +71,24 @@
     <dialog class="scanr-sheet" data-el="tuneSheet" aria-label="Réglages">
       <header><h2>Réglages</h2><button class="scanr-icon" type="button" data-close aria-label="Fermer">${icon("close")}</button></header>
       <div class="scanr-body"><div data-el="groups"></div><div class="scanr-actions" data-el="actions"></div></div>
+    </dialog>
+    <div class="scanr-foot">
+      <button type="button" data-el="footShare">${icon("share")}Partager</button>
+      <button type="button" data-el="full" title="Plein écran (F)">${icon("full")}Plein écran</button>
+      <button type="button" data-el="keys" title="Raccourcis clavier (?)">${icon("keys")}Raccourcis</button>
+    </div>
+    <dialog class="scanr-sheet" data-el="keysSheet" aria-label="Raccourcis clavier">
+      <header><h2>Raccourcis clavier</h2><button class="scanr-icon" type="button" data-close aria-label="Fermer">${icon("close")}</button></header>
+      <dl class="scanr-body scanr-keys">
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Changer de page</dd></div>
+        <div><dt><kbd>Espace</kbd></dt><dd>Descendre, puis page suivante</dd></div>
+        <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Défiler dans la page</dd></div>
+        <div><dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Chapitre suivant, précédent</dd></div>
+        <div><dt><kbd>D</kbd></dt><dd>Une ou deux pages à la fois</dd></div>
+        <div><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Élargir, réduire la page</dd></div>
+        <div><dt><kbd>M</kbd></dt><dd>Afficher ou masquer le menu</dd></div>
+        <div><dt><kbd>F</kbd></dt><dd>Plein écran</dd></div>
+      </dl>
     </dialog>
     <dialog class="scanr-sheet" data-el="endSheet" aria-label="Fin de la série">
       <header><h2>Tu es à jour</h2><button class="scanr-icon" type="button" data-close aria-label="Fermer">${icon("close")}</button></header>
@@ -76,6 +105,10 @@
 
   // Cubari écoute le clavier sur <body> (F, D, S…) : taper dans la recherche ne doit pas changer ses réglages
   ui.addEventListener("keydown", (e) => e.stopPropagation());
+  // PC : un bouton cliqué à la souris rend la main au lecteur, sinon les flèches ne tourneraient plus les pages
+  ui.addEventListener("click", (e) => {
+    if (!mq.matches && e.detail && !e.target.closest("dialog:modal, input[type=search]")) document.activeElement?.blur();
+  });
 
   const firstSegment = location.pathname.split("/")[1];
   const seriesUrl = firstSegment && firstSegment !== "prive" ? `/${firstSegment}` : "/";
@@ -93,9 +126,22 @@
   let hideTimer;
   const setBars = (visible) => {
     clearTimeout(hideTimer);
+    if (!mq.matches) {
+      if (!visible && narrow.matches) setSide(false);
+      return;
+    }
     ui.classList.toggle("is-hidden-ui", !visible);
   };
   const barsVisible = () => !ui.classList.contains("is-hidden-ui");
+
+  // ── Menu latéral (PC) ──
+  const sideOpen = () => !root.classList.contains("scanr-closed");
+  const setSide = (visible) => root.classList.toggle("scanr-closed", !visible);
+  const toggleSide = () => {
+    setSide(!sideOpen());
+    // Le choix n'est retenu que là où le menu ne recouvre pas la page
+    if (!narrow.matches && !document.fullscreenElement) setSetting("side", sideOpen());
+  };
 
   const chapterOf = (id) => Reader.current.chapters[id];
   const chapterAt = (offset) => {
@@ -109,7 +155,7 @@
 
   const showPage = (page) => {
     const total = Reader.SCP.pageCount || 1;
-    $.count.textContent = `${page} / ${total}`;
+    $.count.textContent = $.unfoldCount.textContent = `${page} / ${total}`;
     $.slider.setAttribute("aria-valuetext", `Page ${page} sur ${total}`);
     $.slider.style.setProperty("--fill", `${total > 1 ? ((page - 1) / (total - 1)) * 100 : 100}%`);
   };
@@ -133,6 +179,7 @@
       // Changement demandé depuis les barres : elles restent. En tournant les pages : elles se masquent.
       if (!isFirst) setBars(Date.now() < keepBarsUntil);
       keepBarsUntil = 0;
+      if (!mq.matches && $.chaptersSheet.open) showPanel($.chaptersSheet);
     } else if (page !== shownPage && !isVertical() && !sliding) {
       setBars(false);
     }
@@ -144,7 +191,7 @@
       showPage(page + 1);
     }
     ui.style.setProperty("--done", (page + 1) / total);
-    if (mq.matches) preloadAhead(page, total);
+    preloadAhead(page, total);
   };
 
   // ── Préchargement : quelques pages d'avance, puis le début du chapitre suivant ──
@@ -183,9 +230,19 @@
   };
   ui.querySelectorAll("dialog").forEach((sheet) => {
     sheet.addEventListener("click", (e) => {
-      if (e.target === sheet || e.target.closest("[data-close]")) sheet.close();
+      if (sheet.matches(":modal") && (e.target === sheet || e.target.closest("[data-close]"))) sheet.close();
     });
   });
+  // PC : chapitres et réglages restent ouverts dans le menu, l'un ou l'autre. « open » plutôt que show(), qui
+  // déplacerait le focus.
+  const showPanel = (sheet) => {
+    $.chaptersSheet.open = sheet === $.chaptersSheet;
+    $.tuneSheet.open = sheet === $.tuneSheet;
+    $.list.setAttribute("aria-pressed", String($.chaptersSheet.open));
+    $.tune.setAttribute("aria-pressed", String($.tuneSheet.open));
+    if ($.chaptersSheet.open) prepareChapters();
+    else prepareSettings();
+  };
 
   const readChapters = () => {
     try {
@@ -213,10 +270,17 @@
     }));
     if (!rows.length) $.chapters.append(el("p", { className: "scanr-empty", textContent: "Aucun chapitre trouvé." }));
   };
-  const openChapters = () => {
+  const prepareChapters = () => {
+    if (!Reader.current?.chaptersIndex) return;
     $.filter.value = "";
     $.filter.hidden = Reader.current.chaptersIndex.length <= 12;
     drawChapters();
+    const current = $.chapters.querySelector("[aria-current]");
+    if (current) $.chapters.scrollTop = current.offsetTop - $.chapters.offsetTop - ($.chapters.clientHeight - current.offsetHeight) / 2;
+  };
+  const openChapters = () => {
+    if (!mq.matches) return showPanel($.chaptersSheet);
+    prepareChapters();
     // Le premier élément focalisable serait la recherche, ce qui ouvrirait le clavier : on vise le chapitre en cours
     const current = $.chapters.querySelector("[aria-current]");
     if (current) current.autofocus = true;
@@ -227,25 +291,37 @@
   $.chapters.addEventListener("click", (e) => {
     const id = e.target.closest("[data-chapter]")?.dataset.chapter;
     if (!id) return;
-    $.chaptersSheet.close();
+    if (mq.matches) $.chaptersSheet.close();
     if (id !== String(Reader.SCP.chapter)) goToChapter(() => Reader.initChapter(id, 0));
   });
 
   // Réglages propres à cette interface, à part de ceux de Cubari
   const OWN_KEY = "scanr-reader";
-  let own = { progress: true };
+  // width : largeur des pages sur PC, en % de la zone de lecture (null : selon la fenêtre) ; side : menu latéral ouvert
+  let own = { progress: true, side: true, width: null, desktop: false };
   try {
     own = { ...own, ...JSON.parse(localStorage.getItem(OWN_KEY) || "{}") };
   } catch {
     // localStorage indisponible ou illisible : valeurs par défaut
   }
-  const applyOwn = () => ui.classList.toggle("no-progress", !own.progress);
+  const pageWidth = () => own.width ?? (narrow.matches ? 100 : 60);
+  const applyOwn = () => {
+    ui.classList.toggle("no-progress", !own.progress);
+    root.style.setProperty("--scanr-width", `${pageWidth()}%`);
+  };
   applyOwn();
   const getSetting = (key) => (key in own ? own[key] : Settings.get(key));
   const setSetting = (key, value) => {
-    if (!(key in own)) return Settings.set(key, value);
+    if (!(key in own)) {
+      // Les pages côte à côte n'ont pas de sens en défilement
+      if (value === "ttb" && Settings.get("lyt.spread") !== "1") Settings.set("lyt.spread", "1");
+      return Settings.set(key, value);
+    }
+    const resized = key === "width" && !mq.matches;
+    if (resized) Reader.imageView.updateScrollPosition(); // Cubari garde l'endroit lu pendant le redimensionnement
     own[key] = value;
     applyOwn();
+    if (resized) Reader.imageView.updateWides();
     try {
       localStorage.setItem(OWN_KEY, JSON.stringify(own));
     } catch {
@@ -253,29 +329,49 @@
     }
   };
 
+  const isResizable = () => !mq.matches && (isVertical() || Settings.get("lyt.fit") === "width");
+  const WIDTHS = { min: 30, max: 100, step: 10 };
+  const resize = (direction) => {
+    const width = Math.min(WIDTHS.max, Math.max(WIDTHS.min, pageWidth() + direction * WIDTHS.step));
+    if (width !== pageWidth()) setSetting("width", width);
+  };
   const GROUPS = [
     { key: "lyt.direction", label: "Sens de lecture", options: [["ltr", "Gauche à droite"], ["rtl", "Droite à gauche"], ["ttb", "Défilement"]] },
-    { key: "lyt.fit", label: "Taille des pages", when: () => !isVertical(), options: [["all_limit", "Page entière"], ["width", "Pleine largeur"]] },
+    { key: "lyt.fit", label: "Taille des pages", when: () => !isVertical(), options: [["all_limit", "Page entière"], ["width", () => (mq.matches ? "Pleine largeur" : "En largeur")]] },
+    { key: "width", label: "Largeur des pages", when: isResizable, stepper: true },
+    { key: "lyt.spread", label: "Pages affichées", when: () => !mq.matches && !isVertical(), options: [["1", "Une"], ["2", "Deux"], ["2-odd", "Deux, 1re seule"]] },
     { key: "lyt.gap", label: "Espace entre les pages", when: isVertical, options: [[false, "Avec"], [true, "Sans"]] },
-    { key: "bhv.clickTurnPage", label: "Tourner la page en touchant les côtés", when: () => !isVertical(), options: [[true, "Oui"], [false, "Non"]] },
-    { key: "progress", label: "Barre de progression en bas", options: [[true, "Affichée"], [false, "Masquée"]] },
+    { key: "bhv.clickTurnPage", label: () => `Tourner la page en ${mq.matches ? "touchant" : "cliquant sur"} les côtés`, when: () => !isVertical(), options: [[true, "Oui"], [false, "Non"]] },
+    { key: "progress", label: () => (mq.matches ? "Barre de progression en bas" : "Barre de progression, menu masqué"), options: [[true, "Affichée"], [false, "Masquée"]] },
     { key: "thm.theme", label: "Couleurs", options: [["Cubari", "Sombre"], ["Light", "Clair"]] },
   ];
+  const textOf = (text) => (typeof text === "function" ? text() : text);
+  const drawStepper = () => {
+    const step = (direction, sign, name, limit) => el("button", {
+      type: "button", textContent: sign, ariaLabel: name, disabled: pageWidth() === limit,
+      onclick: () => {
+        resize(direction);
+        drawSettings();
+      },
+    });
+    return el("div", { className: "scanr-choices scanr-stepper" },
+      step(-1, "−", "Réduire", WIDTHS.min), el("output", { textContent: `${pageWidth()} %` }), step(1, "+", "Élargir", WIDTHS.max));
+  };
   const drawSettings = () => {
-    $.groups.replaceChildren(...GROUPS.filter((group) => !group.when || group.when()).map(({ key, label, options }) => {
-      const choices = el("div", { className: "scanr-choices" }, ...options.map(([value, text]) => {
-        const button = el("button", { type: "button", textContent: text });
+    $.groups.replaceChildren(...GROUPS.filter((group) => !group.when || group.when()).map(({ key, label, options, stepper }) => {
+      const choices = stepper ? drawStepper() : el("div", { className: "scanr-choices" }, ...options.map(([value, text]) => {
+        const button = el("button", { type: "button", textContent: textOf(text) });
         button.setAttribute("aria-pressed", String(getSetting(key) === value));
         button.addEventListener("click", () => {
           const index = [...choices.children].indexOf(button);
           setSetting(key, value);
           drawSettings();
           render();
-          [...$.groups.querySelectorAll("fieldset")].find((f) => f.dataset.key === key)?.querySelectorAll("button")[index].focus();
+          [...$.groups.querySelectorAll("fieldset")].find((f) => f.dataset.key === key)?.querySelectorAll("button")[index].focus({ preventScroll: true });
         });
         return button;
       }));
-      const group = el("fieldset", { className: "scanr-group" }, el("legend", { textContent: label }), choices);
+      const group = el("fieldset", { className: "scanr-group" }, el("legend", { textContent: textOf(label) }), choices);
       group.dataset.key = key;
       return group;
     }));
@@ -286,10 +382,11 @@
     button.append(text);
     return button;
   };
-  const openSettings = () => {
+  const closeSettings = () => mq.matches && $.tuneSheet.close();
+  const prepareSettings = () => {
     drawSettings();
     $.actions.replaceChildren(action("download", "Télécharger le chapitre", () => {
-      $.tuneSheet.close();
+      closeSettings();
       DownloadManagerObj.downloadChapter();
     }));
     // Lien posé par override.js quand la série a un champ « source »
@@ -301,9 +398,13 @@
       $.actions.append(link);
     }
     $.actions.append(action("tune", "Tous les réglages de Cubari (en anglais)", () => {
-      $.tuneSheet.close();
+      closeSettings();
       Loda.display("settings");
     }));
+  };
+  const openSettings = () => {
+    if (!mq.matches) return showPanel($.tuneSheet);
+    prepareSettings();
     open($.tuneSheet);
   };
 
@@ -311,7 +412,6 @@
   const { download_wrapper: downloadBox, downloading_chapter: downloadText } = Reader._;
   let downloading = false;
   new MutationObserver(() => {
-    if (!mq.matches) return;
     const active = !downloadBox.classList.contains("hidden");
     if (active) toast(`Téléchargement : ${downloadText.textContent.split(":").pop().trim()}`, 0);
     else if (downloading) toast("Téléchargement terminé");
@@ -330,10 +430,10 @@
   $.heading.addEventListener("click", openChapters);
   $.list.addEventListener("click", openChapters);
   $.tune.addEventListener("click", openSettings);
-  $.share.addEventListener("click", async () => {
+  const share = async () => {
     const url = location.href;
     try {
-      if (navigator.share) await navigator.share({ title: document.title, url });
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: document.title, url });
       else {
         await navigator.clipboard.writeText(url);
         toast("Lien copié");
@@ -341,6 +441,24 @@
     } catch (error) {
       if (error.name !== "AbortError") toast("Le lien n'a pas pu être partagé");
     }
+  };
+  $.share.addEventListener("click", share);
+  $.footShare.addEventListener("click", share);
+  $.fold.addEventListener("click", toggleSide);
+  $.unfold.addEventListener("click", toggleSide);
+  $.keys.addEventListener("click", () => open($.keysSheet));
+
+  // Plein écran : on y entre pour lire, le menu se masque et revient à la sortie
+  $.full.hidden = !document.fullscreenEnabled;
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.fullscreenEnabled) root.requestFullscreen().catch(() => {});
+  };
+  $.full.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", () => {
+    const active = Boolean(document.fullscreenElement);
+    $.full.lastChild.textContent = active ? "Quitter" : "Plein écran";
+    if (!mq.matches) setSide(!active && own.side && !narrow.matches);
   });
   $.slider.addEventListener("input", () => {
     clearTimeout(slideTimer);
@@ -359,7 +477,7 @@
   // Dernière page du dernier chapitre : Cubari ne fait rien, on propose la suite
   const nextChapter = Reader.nextChapter;
   Reader.nextChapter = function (...args) {
-    if (mq.matches && !this.loadingChapter && String(this.SCP.chapter) === String(this.SCP.lastChapter)) {
+    if (!this.loadingChapter && String(this.SCP.chapter) === String(this.SCP.lastChapter)) {
       open($.endSheet);
       return;
     }
@@ -370,8 +488,21 @@
   const isZoomed = () => (window.visualViewport?.scale || 1) > 1.05;
   // Capture sur <main>, avant les gestionnaires de Cubari posés sur la zone de lecture
   main.addEventListener("click", (e) => {
-    if (!mq.matches || !viewer.contains(e.target) || e.target.closest(".nextCha")) return;
+    if (!viewer.contains(e.target) || e.target.closest(".nextCha")) return;
     if (isZoomed()) return e.stopPropagation();
+    if (!mq.matches) {
+      // Menu par-dessus la page : cliquer à côté le ferme, sans tourner la page
+      if (narrow.matches && sideOpen()) {
+        e.stopPropagation();
+        return setSide(false);
+      }
+      // Cubari tourne la page sur les côtés et ne fait rien au centre
+      const touched = e.pointerType === "touch";
+      if (zoneOf(e.clientX) === "center" || (touched && isVertical())) {
+        if (touched || !isVertical()) toggleSide();
+      }
+      return;
+    }
     const x = e.clientX / innerWidth;
     if (isVertical() || !Settings.get("bhv.clickTurnPage") || (x > 0.35 && x < 0.65)) {
       e.stopPropagation();
@@ -382,7 +513,6 @@
   let pinching = false;
   for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
     main.addEventListener(type, (e) => {
-      if (!mq.matches) return;
       if (e.touches.length > 1 && !pinching) {
         pinching = true;
         Reader.imageView.touch.affectedWrappers?.forEach((wrapper) => (wrapper.$.style = ""));
@@ -422,9 +552,83 @@
     lastY = scrollY;
   }, { passive: true });
 
+  // ── Souris (PC) ──
+  // Mêmes zones que Cubari : 35 % de chaque côté
+  const zoneOf = (clientX) => {
+    const { left, width } = viewer.getBoundingClientRect();
+    const x = (clientX - left) / width;
+    return x < 0.35 ? "left" : x > 0.65 ? "right" : "center";
+  };
+  // Flèches, bouton du menu et curseur n'apparaissent que quand la souris bouge
+  let idleTimer;
+  addEventListener("pointermove", (e) => {
+    if (mq.matches || e.pointerType !== "mouse" || !(e.movementX || e.movementY)) return;
+    const turns = viewer.contains(e.target) && !isVertical() && Settings.get("bhv.clickTurnPage");
+    ui.dataset.zone = turns ? zoneOf(e.clientX) : "";
+    root.classList.remove("scanr-idle");
+    ui.classList.add("is-awake");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      ui.classList.remove("is-awake");
+      root.classList.add("scanr-idle");
+    }, 1800);
+  }, { passive: true });
+
+  // ── Clavier (PC) ──
+  const advance = (direction) => {
+    const box = Reader.imageView.getScrollElement();
+    const left = direction > 0 ? box.scrollHeight - box.clientHeight - box.scrollTop : box.scrollTop;
+    if (left > 4) box.scrollBy({ top: direction * box.clientHeight * 0.85, behavior: "smooth" });
+    else if (direction > 0) Reader.nextPage();
+    else Reader.prevPage();
+  };
+  const afterSetting = () => $.tuneSheet.open && drawSettings();
+  const KEYS = {
+    " ": (e) => advance(e.shiftKey ? -1 : 1),
+    n: () => $.next.click(),
+    p: () => $.prev.click(),
+    m: toggleSide,
+    s: toggleSide, // touche de Cubari pour son menu
+    f: toggleFullscreen,
+    d: () => {
+      if (isVertical()) return;
+      setSetting("lyt.spread", Settings.get("lyt.spread") === "1" ? "2" : "1");
+      afterSetting();
+    },
+    "?": () => open($.keysSheet),
+  };
+  KEYS["+"] = KEYS["="] = () => {
+    if (isResizable()) resize(1);
+    afterSetting();
+  };
+  KEYS["-"] = () => {
+    if (isResizable()) resize(-1);
+    afterSetting();
+  };
+  // En capture : les autres lettres changeaient des réglages de Cubari sans rien afficher d'utile (H cachait la page)
+  document.addEventListener("keydown", (e) => {
+    if (mq.matches || Loda.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest?.("input, textarea, select") || ui.querySelector("dialog:modal")) return;
+    if (e.key === " " && ui.contains(e.target)) return; // Espace active le bouton visé
+    if (e.key === "Escape" && narrow.matches) return setSide(false);
+    if (e.key.length !== 1 || e.code.startsWith("Bracket")) return;
+    e.stopPropagation();
+    const run = KEYS[e.key.toLowerCase()];
+    if (!run) return;
+    e.preventDefault();
+    if (!e.repeat || e.key === " ") run(e);
+  }, true);
+  // Curseur de page lâché à la souris : les flèches reviennent au lecteur
+  $.slider.addEventListener("pointerup", () => !mq.matches && setTimeout(() => $.slider.blur()));
+
   // ── Pages ──
   const markLoaded = (image) => {
-    if (!image.naturalWidth || image.src.startsWith("data:")) return;
+    if (!image.naturalWidth) return;
+    if (image.src.startsWith("data:")) {
+      // Image d'erreur de Cubari : fin de l'animation de chargement
+      if (image.src.startsWith("data:image/png")) image.closest(".ReaderImageWrapper")?.classList.add("scanr-ok");
+      return;
+    }
     image.closest(".ReaderImageWrapper")?.classList.add("scanr-ok");
     // Les doubles pages (plus larges que hautes) ne représentent pas le chapitre
     const ratio = image.naturalWidth / image.naturalHeight;
@@ -457,19 +661,36 @@
   // ── Activation ──
   const viewport = document.querySelector('meta[name="viewport"]');
   const apply = () => {
+    root.classList.add("scanr");
     root.classList.toggle("scanr-m", mq.matches);
+    root.classList.toggle("scanr-d", !mq.matches);
     // « cover » active env(safe-area-inset-*) sur iPhone
     if (viewport) viewport.content = `width=device-width, initial-scale=1${mq.matches ? ", viewport-fit=cover" : ""}`;
-    if (!mq.matches) ui.querySelectorAll("dialog[open]").forEach((sheet) => sheet.close());
+    ui.querySelectorAll("dialog[open]").forEach((sheet) => sheet.close());
+    IS_MOBILE = mq.matches;
+    if (mq.matches) return;
+    ui.classList.remove("is-hidden-ui");
+    setSide(own.side && !narrow.matches);
+    showPanel($.chaptersSheet);
   };
+  // Première ouverture sur PC : le réglage d'origine de Cubari étale la page sur toute la largeur et oblige à défiler
+  // dans chacune. On part d'une page entière, une seule fois : le choix fait ensuite est conservé.
+  if (!mq.matches && !own.desktop) {
+    if (Settings.get("lyt.fit") !== "all_limit") Settings.set("lyt.fit", "all_limit");
+    Settings.set("bhv.arrowTurnPage", true);
+    setSetting("desktop", true);
+  }
   // Cubari choisit l'élément qui défile selon IS_MOBILE : même seuil que nous, téléphone couché compris
   mediaMatcher = mq;
-  IS_MOBILE = mq.matches;
   mq.addEventListener("change", apply);
+  narrow.addEventListener("change", () => {
+    applyOwn();
+    if (!mq.matches) setSide(own.side && !narrow.matches);
+  });
   apply();
 
   Reader.S.linkAnonymous("SCP", render);
   decorate();
   render();
-  hideTimer = setTimeout(() => setBars(false), 3500);
+  if (mq.matches) hideTimer = setTimeout(() => setBars(false), 3500);
 })();
