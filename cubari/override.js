@@ -181,10 +181,17 @@
 
   // Interface ScanR (interface.js + interface.css), téléphone et PC. Ces fichiers restent 4 h en cache : augmenter
   // INTERFACE_VERSION à chaque modification. En cas d'échec de chargement, l'interface de Cubari réapparaît.
-  const INTERFACE_VERSION = 2;
-  // Pas d'aperçu de l'ancien menu pendant le chargement. Sur PC il garde sa place, la page ne bouge donc pas.
+  const INTERFACE_VERSION = 3;
+  // Pas d'aperçu de l'ancien menu pendant le chargement. Sur PC il garde sa place, la page ne bouge donc pas, sauf si la
+  // barre du haut est choisie (réglage « layout » de interface.js) : il n'y a alors rien sur le côté.
+  let topBar = false;
+  try {
+    topBar = JSON.parse(localStorage.getItem("scanr-reader") || "{}").layout === "top";
+  } catch {
+    // localStorage indisponible ou illisible : menu latéral
+  }
   const aside = document.querySelector("#rdr-main > aside");
-  if (aside) aside.style.cssText = matchMedia("(max-width: 700px)").matches ? "display: none" : "visibility: hidden";
+  if (aside) aside.style.cssText = topBar || matchMedia("(max-width: 700px)").matches ? "display: none" : "visibility: hidden";
   add("link", { rel: "stylesheet", href: `/cubari/interface.css?v=${INTERFACE_VERSION}` })
     .then(() => add("script", { src: `/cubari/interface.js?v=${INTERFACE_VERSION}` }))
     .catch(() => {})
