@@ -57,6 +57,35 @@
     }
   };
 
+  const add = (tag, props) => new Promise((resolve, reject) => {
+    document.head.append(Object.assign(document.createElement(tag), props, { onload: resolve, onerror: reject }));
+  });
+
+  // Annonce de la version couleur (color-notice.js), sur le premier chapitre ouvert seulement. Elle s'efface au
+  // changement de chapitre ou après quelques pages. Fichiers gardés 4 h en cache : augmenter COLOR_NOTICE_VERSION.
+  const COLOR_NOTICE_VERSION = 1;
+  let colorNotice = null; // { chapter, page, node, gone } : une seule tentative par chargement de page
+  const updateColorNotice = async (slug, chapter, page) => {
+    if (colorNotice) {
+      colorNotice.gone ||= chapter !== colorNotice.chapter || Math.abs(page - colorNotice.page) > 2;
+      if (colorNotice.gone) colorNotice.node?.remove();
+      return;
+    }
+    colorNotice = { chapter, page };
+    if (location.pathname.split("/")[1] === "prive") return;
+    try {
+      const { loadColorVersion, createColorNotice } = await import(`/color-notice.js?v=${COLOR_NOTICE_VERSION}`);
+      const color = await loadColorVersion(slug, chapter);
+      if (!color) return;
+      await add("link", { rel: "stylesheet", href: `/cubari/color-notice.css?v=${COLOR_NOTICE_VERSION}` });
+      if (colorNotice.gone) return;
+      colorNotice.node = createColorNotice(slug, color, Object.keys(Reader.current.chapters), chapter);
+      if (colorNotice.node) document.body.append(colorNotice.node);
+    } catch {
+      // Fichier ou CDN injoignable : pas d'annonce
+    }
+  };
+
   const updateTitle = () => {
     try {
       const series = Reader.current && Reader.current.title;
@@ -66,6 +95,7 @@
         if (Reader.current.slug) {
           saveProgress(Reader.current.slug, chapter);
           countRead(Reader.current.slug, chapter);
+          updateColorNotice(Reader.current.slug, String(chapter), Number(Reader.SCP.page) || 0);
         }
       }
     } catch {
@@ -155,9 +185,6 @@
   // Pas d'aperçu de l'ancien menu pendant le chargement. Sur PC il garde sa place, la page ne bouge donc pas.
   const aside = document.querySelector("#rdr-main > aside");
   if (aside) aside.style.cssText = matchMedia("(max-width: 700px)").matches ? "display: none" : "visibility: hidden";
-  const add = (tag, props) => new Promise((resolve, reject) => {
-    document.head.append(Object.assign(document.createElement(tag), props, { onload: resolve, onerror: reject }));
-  });
   add("link", { rel: "stylesheet", href: `/cubari/interface.css?v=${INTERFACE_VERSION}` })
     .then(() => add("script", { src: `/cubari/interface.js?v=${INTERFACE_VERSION}` }))
     .catch(() => {})

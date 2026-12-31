@@ -1,0 +1,111 @@
+/* Annonce « existe aussi en couleur » dans le lecteur (color-notice.js), chargée par override.js.
+   Elle ne dépend pas de interface.css : sans l'interface ScanR, elle reste utilisable. */
+.color-notice {
+  position: fixed;
+  z-index: 49;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 350px;
+  max-width: calc(100% - 32px);
+  padding: 8px 4px 8px 14px;
+  border: 1px solid rgb(128 128 128 / 0.22);
+  border-radius: 12px;
+  background: var(--sidebarCol);
+  color: var(--textCol);
+  font-family: "Urbanist", system-ui, sans-serif;
+  line-height: 1.3;
+  text-shadow: none;
+}
+.color-notice p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.color-notice strong,
+.color-notice span {
+  display: block;
+}
+.color-notice strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.color-notice span {
+  font-size: 13px;
+  opacity: 0.72;
+}
+.color-notice strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.color-notice b {
+  font-weight: inherit;
+}
+.color-notice em {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--accentCol);
+  color: var(--sidebarCol);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.color-notice a {
+  color: var(--accentCol);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+/* Toute l'annonce mène à la version couleur, sauf la croix */
+.color-notice a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.color-notice button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.color-notice :focus-visible {
+  outline: 2px solid var(--accentCol);
+  outline-offset: -2px;
+}
+
+/* Téléphone : sous la barre du haut, et tout en haut quand les barres sont masquées */
+html.scanr-m .color-notice {
+  top: calc(env(safe-area-inset-top) + 61px);
+  right: 8px;
+  bottom: auto;
+  left: 8px;
+  width: auto;
+  max-width: 480px;
+  margin: 0 auto;
+  transition: transform 0.22s ease;
+}
+html.scanr-m:has(.scanr-ui.is-hidden-ui) .color-notice {
+  transform: translateY(-53px);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.scanr-m .color-notice {
+    transition: none;
+  }
+}

@@ -4,6 +4,7 @@ import {
   loadSerie, getStatusLabel, coverImg, readProgress, initHeader, normalizeText, timeAgo, formatCredit, icon,
   escapeAttr, thumbUrl,
 } from "./common.js?v=5";
+import { loadColorVersion, createColorNotice } from "./color-notice.js?v=1";
 
 // Lien vers la publication originale (fan comics, doujins…) : champ « source » du JSON de la série.
 // Seuls les liens http(s) sont acceptés ; X/Twitter garde son icône.
@@ -49,8 +50,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!slug) return showError("Paramètre « slug » manquant dans l’URL.");
 
   let serie;
+  let color;
   try {
-    serie = await loadSerie(slug);
+    [serie, color] = await Promise.all([loadSerie(slug), loadColorVersion(slug)]);
   } catch (err) {
     console.error("Erreur de chargement :", err);
     return showError("Impossible de charger la série pour le moment.");
@@ -62,6 +64,8 @@ document.addEventListener("DOMContentLoaded", async () => {
    * ---------------------------------------------------------------- */
   updateSeo(serie);
   buildPage(serie);
+  const notice = color && createColorNotice(slug, color, Object.keys(serie.chapters));
+  if (notice) document.querySelector(".serie-button").after(notice);
 });
 
 /* ===== Fonctions utilitaires ===================================== */
